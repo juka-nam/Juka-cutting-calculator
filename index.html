@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juka Engineering | Cutting Calculator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f5;color:#172633;font:16px system-ui,Segoe UI,sans-serif}main{max-width:860px;margin:auto;padding:18px}header{background:#162b3b;color:white;padding:22px;border-radius:14px;border-bottom:5px solid #e7a63b}h1{font-size:clamp(23px,5vw,34px);margin:4px 0}h2{font-size:20px;margin:0 0 14px}p{margin:6px 0}.brand{color:#ffc466;font-weight:700;letter-spacing:1px}.card{background:white;border:1px solid #d7dfe5;border-radius:14px;padding:18px;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:14px}label{display:block;font-size:14px;font-weight:650}input,select,button{font:inherit}input,select{display:block;width:100%;border:1px solid #aebdc8;background:#fff;color:#172633;border-radius:8px;padding:11px;margin-top:5px;min-width:0}input:focus,select:focus{outline:2px solid #2877a7}small,.muted{color:#516573;font-size:13px}button{border:0;border-radius:8px;padding:11px 16px;background:#23485f;color:white;cursor:pointer;font-weight:650}.secondary{background:#e0e8ee;color:#183448}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.part{border-top:1px solid #d7dfe5;padding-top:15px;margin-top:15px}.parthead,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}.total{background:#16374b;color:white}.total strong{font-size:clamp(30px,7vw,46px);color:#ffca70}.line{padding:7px 0}.total .line{border-bottom:1px solid #426071}.total small{color:#d3e4ee}.error{color:#a12b18;font-weight:600}summary{cursor:pointer;font-weight:650}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:7px;border-bottom:1px solid #d7dfe5}@media print{body{background:white}button,details,.noPrint{display:none}main{max-width:none}.card,header{break-inside:avoid}.total{color:#172633;background:white}.total strong,.total small{color:#172633}}
+</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#162b3b"><link rel="apple-touch-icon" href="./icon-192.png"></head><body><main>
+<header><div class="brand">JUKA ENGINEERING</div><h1>Plate cutting calculator</h1><p>Material and cutting estimates • N$ excluding VAT</p></header>
+<section class="card"><h2>1. Material</h2><div class="grid">
+<label>Thickness (mm)<input id="thick" type="number" min="0.01" step="any" value="5"></label>
+<label>Full sheet retail price incl. VAT (N$)<input id="price" type="number" min="0" step="any" value="2746"></label>
+<label>Sheet area (mm²)<input id="area" type="number" min="1" step="any" value="2880000"></label>
+<label>Material multiplier<input id="mult" type="number" min="0" step="any" value="1.5"></label></div>
+<p class="muted">Use the normal retail sheet price before your supplier discount, including VAT, as in your formula.</p></section>
+<section class="card"><h2>2. Parts and cutting</h2><p class="muted">Enter the rectangular material size and total cut distance for ONE part, including holes. SheetCam can supply the cut distance.</p>
+<div id="parts"></div><div class="actions"><button id="add">+ Add another part</button></div></section>
+<section class="card"><h2>3. Cutting rate</h2><label>Rate per mm (N$)<input id="rate" type="number" min="0" step="any" value="0.08"></label>
+<p id="rateNote" class="muted"></p><button class="secondary" id="auto">Use automatic rate</button>
+<details style="margin-top:12px"><summary>Rate table</summary><table><tr><th>Thickness</th><th>N$/mm</th></tr>
+<tr><td>0–2.5 mm</td><td>0.06</td></tr><tr><td>3–5 mm</td><td>0.08</td></tr><tr><td>6 mm</td><td>0.09</td></tr><tr><td>8–10 mm</td><td>0.11</td></tr><tr><td>12–14 mm</td><td>0.14</td></tr><tr><td>16–20 mm</td><td>0.25</td></tr><tr><td>Over 20 mm</td><td>0.35</td></tr></table><p class="muted">For thicknesses between listed bands, enter your rate manually.</p></details></section>
+<section class="card total" aria-live="polite"><h2>Customer price</h2><div class="line"><span>Material</span><b id="matOut"></b></div><div class="line"><span>Cutting</span><b id="cutOut"></b></div><p style="margin-top:15px">Total excluding VAT</p><strong id="totalOut"></strong><p><small>Your invoicing system adds VAT.</small></p><p id="error" class="error" style="color:#ffd0bc"></p></section>
+<div class="actions noPrint"><button id="reset" class="secondary">Reset example</button><button id="print" class="secondary">Print estimate</button></div>
+<p class="muted">Material is charged by the part's rectangular area. Cutting is charged by actual path length.</p>
+</main><script>
+const el=id=>document.getElementById(id);
+const money=n=>'N$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let manual=false, counter=0;
+function autoRate(t){if(t>0&&t<=2.5)return .06;if(t>=3&&t<=5)return .08;if(t===6)return .09;if(t>=8&&t<=10)return .11;if(t>=12&&t<=14)return .14;if(t>=16&&t<=20)return .25;if(t>20)return .35;return null}
+function addPart(l=100,w=130,c=0,q=1){
+ const box=document.createElement('div');box.className='part';counter++;
+ box.innerHTML='<div class="parthead"><b>Part '+counter+'</b><button class="secondary remove" type="button">Remove</button></div><div class="grid" style="margin-top:10px"><label>Length (mm)<input class="len" type="number" min="0.01" step="any" value="'+l+'"></label><label>Width (mm)<input class="wid" type="number" min="0.01" step="any" value="'+w+'"></label><label>Cut distance (mm)<input class="cut" type="number" min="0" step="any" value="'+c+'"></label><label>Quantity<input class="qty" type="number" min="1" step="1" value="'+q+'"></label></div><button class="secondary perimeter" style="margin-top:10px">Use rectangle perimeter</button><p class="muted result"></p>';
+ box.querySelector('.perimeter').onclick=()=>{const l=Number(box.querySelector('.len').value),w=Number(box.querySelector('.wid').value);box.querySelector('.cut').value=2*(l+w);calc()};el('parts').appendChild(box);box.querySelector('.remove').onclick=()=>{box.remove();calc()};calc();
+}
+function num(id){return el(id).value.trim()===''?NaN:Number(el(id).value)}
+function calc(){
+ const t=num('thick'), a=num('area'), p=num('price'), m=num('mult'), ar=autoRate(t);
+ if(!manual){el('rate').value=ar===null?'':ar}
+ el('rateNote').textContent=manual?'Manual rate selected.':ar===null?'No rate listed for this thickness. Enter one above.':'Automatic rate for '+t+' mm.';
+ const r=num('rate');let mat=0,cut=0;
+ let valid=t>0&&a>0&&p>=0&&m>0&&r>=0&&Number.isFinite(r)&&el('parts').children.length>0;
+ for(const box of el('parts').children){
+ const get=k=>box.querySelector('.'+k).value.trim()===''?NaN:Number(box.querySelector('.'+k).value);
+ const l=get('len'),w=get('wid'),c=get('cut'),q=get('qty');
+ if(!(l>0&&w>0&&c>=0&&Number.isInteger(q)&&q>0&&a>0&&r>=0&&Number.isFinite(r))){valid=false;box.querySelector('.result').textContent='Check part inputs.';continue}
+ const pm=p*m/a*l*w*q,pc=c*r*q;mat+=pm;cut+=pc;
+ box.querySelector('.result').textContent='Material '+money(pm)+' • Cutting '+money(pc);
+ }
+ valid=valid&&Number.isFinite(mat+cut);
+ el('matOut').textContent=valid?money(mat):'—';el('cutOut').textContent=valid?money(cut):'—';el('totalOut').textContent=valid?money(mat+cut):'—';
+ el('error').textContent=valid?'':'Enter valid values and a cutting rate.';
+}
+document.addEventListener('input',e=>{if(e.target.id==='rate')manual=true;calc()});
+el('auto').onclick=()=>{manual=false;calc()};el('add').onclick=()=>addPart();el('print').onclick=()=>window.print();
+el('reset').onclick=()=>{el('thick').value=5;el('price').value=2746;el('area').value=2880000;el('mult').value=1.5;manual=false;el('parts').replaceChildren();counter=0;addPart()};
+addPart();
+</script><script>if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("./sw.js");</script></body></html>
+
+
